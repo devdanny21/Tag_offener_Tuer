@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: tag-offener-tuer
+    runtime: static
+    buildCommand: echo "Kein Build nötig"
+    staticPublishPath: .
+    routes:
+      - type: rewrite
+        source: /
+        destination: /main.html
