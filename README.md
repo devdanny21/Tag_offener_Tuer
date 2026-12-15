@@ -4,7 +4,7 @@ Eine interaktive Mindmap zum Thema Cyber-Angriffe, gebaut für den **Tag der off
 
 Sie läuft auf dem Bildschirm am Infostand genauso wie auf dem Handy der Besucherinnen und Besucher. In der Mitte steht das Thema, darum herum die drei Zweige **Phishing**, **Ransomware** und **DDoS-Angriffe**. Jeder Zweig hat fünf Unterpunkte: Arten von Angriffen, Ursachen, Folgen, Schutzmaßnahmen und bekannte Beispiele. Ein Klick öffnet die Details.
 
-**[→ Mindmap öffnen](main.html)**
+**[→ Mindmap öffnen](https://devdanny21.github.io/Tag_offener_Tuer/)**
 
 ## Was drin steckt
 
