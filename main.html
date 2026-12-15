@@ -1,1 +1,716 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Cyber-Angriffe – Mindmap | BBS II Wolfsburg</title>
+<style>
+  /* Tokens: siehe DESIGN.md */
+  :root {
+    --bg: #EEF2F7; --bg-glow: #FFFFFF; --grid: rgb(37 99 201 / .07);
+    --surface: #FFFFFF; --border: #D9E0EA; --text: #121A26; --muted: #556274;
+    --primary: #2563C9; --center-a: #2E6BD6; --center-b: #1A3A85;
+    --phishing: #0891B2; --ransomware: #E11D48; --ddos: #C58A00;
+    --shadow-1: 0 1px 2px rgb(16 24 40 / .06), 0 4px 12px rgb(16 24 40 / .06);
+    --shadow-2: 0 2px 4px rgb(16 24 40 / .08), 0 14px 32px rgb(16 24 40 / .14);
+    --scrim: rgb(15 23 42 / .35); --noise: .035;
+    --r-card: 12px; --r-badge: 8px; --r-panel: 16px;
+    --dur-1: 200ms; --dur-2: 300ms; --dur-3: 400ms;
+    --ease-out: cubic-bezier(.22, 1, .36, 1); --ease-in-out: cubic-bezier(.65, 0, .35, 1);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0B1018; --bg-glow: #17243B; --grid: rgb(110 168 255 / .06);
+      --surface: #141C28; --border: #273345; --text: #E8EDF4; --muted: #9BA8BA;
+      --primary: #6EA8FF;
+      --phishing: #22D3EE; --ransomware: #FB7185; --ddos: #FACC15;
+      --shadow-1: 0 1px 2px rgb(0 0 0 / .4), 0 6px 18px rgb(0 0 0 / .3);
+      --shadow-2: 0 2px 6px rgb(0 0 0 / .5), 0 16px 40px rgb(0 0 0 / .5);
+      --scrim: rgb(0 0 0 / .5); --noise: .05;
+    }
+  }
+  @property --h { syntax: "<number>"; inherits: false; initial-value: 1; }
 
+  * { box-sizing: border-box; }
+  html { scrollbar-gutter: stable; }
+  html, body { margin: 0; }
+  body {
+    font: 400 16px/1.55 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    color: var(--text);
+    background: radial-gradient(ellipse 75% 65% at 50% 42%, var(--bg-glow), var(--bg) 72%) fixed var(--bg);
+    overflow-x: hidden;
+  }
+  /* Raster + Rauschen für Tiefe */
+  body::before, body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; }
+  body::before {
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 32px 32px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 45%, #000 20%, transparent 85%);
+  }
+  body::after {
+    opacity: var(--noise);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+
+  header { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 24px; }
+  header h1 { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.2; }
+  header h1 small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+  header .hint { margin-left: auto; font-size: 14px; color: var(--muted); }
+  .btn {
+    font: inherit; font-size: 14px; font-weight: 600; line-height: 1; color: var(--text); cursor: pointer;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 10px 14px; min-height: 40px;
+    transition: border-color var(--dur-1), box-shadow var(--dur-1);
+  }
+  .btn:hover { border-color: var(--muted); box-shadow: var(--shadow-1); }
+  .btn.quiet { background: none; border-color: transparent; }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+
+  #map { position: relative; width: 100%; height: calc(100vh - 64px); height: calc(100dvh - 64px); min-height: 480px; }
+  #map.mobile { min-height: 0; }
+  #edges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  #edges path { fill: none; stroke-width: 2; stroke-linecap: round; transition: stroke-width var(--dur-1) var(--ease-out), filter var(--dur-1); }
+  #edges path.glow { stroke-width: 3.5; filter: drop-shadow(0 0 6px var(--glow)); }
+
+  /* ---------- Karten ---------- */
+  .node {
+    position: absolute; left: 0; top: 0;
+    translate: -50% -50%; scale: calc(var(--s, 1) * var(--h, 1)); /* Standardwert für Browser ohne @property */
+    display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 10px;
+    white-space: nowrap; text-align: left;
+    font: inherit; font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--text);
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+    box-shadow: var(--shadow-1); cursor: pointer;
+    transition: --h var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out), border-color var(--dur-1);
+  }
+  .node:hover, .node:focus-visible { --h: 1.04; box-shadow: var(--shadow-2); border-color: color-mix(in srgb, var(--c) 45%, var(--border)); }
+  .node:active { --h: .98; }
+  .node.active { border-color: var(--c); }
+  .badge {
+    display: grid; place-items: center; flex: none; width: 32px; height: 32px;
+    --ink: color-mix(in srgb, var(--c) 78%, var(--text));
+    border-radius: var(--r-badge); color: var(--ink);
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+  }
+  .badge svg { width: 20px; height: 20px; }
+  .node.topic { font-size: 18px; font-weight: 700; padding: 12px 20px 12px 12px; border-color: color-mix(in srgb, var(--c) 35%, var(--border)); }
+  .node.topic .badge { width: 40px; height: 40px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 30%, transparent); }
+  .node.topic .badge svg { width: 24px; height: 24px; }
+  .node.center {
+    width: 176px; height: 176px; border-radius: 50%; border: 0; padding: 0;
+    flex-direction: column; justify-content: center; gap: 8px; text-align: center; white-space: normal;
+    font-size: 22px; font-weight: 700; line-height: 1.15; color: #fff;
+    background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--center-a) 72%, #fff), var(--center-a) 38%, var(--center-b));
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--center-a) 14%, transparent), 0 10px 40px color-mix(in srgb, var(--center-a) 45%, transparent);
+    animation: glow 3.2s var(--ease-in-out) infinite;
+  }
+  .node.center svg { width: 32px; height: 32px; }
+  @keyframes glow { 50% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--center-a) 8%, transparent), 0 10px 60px color-mix(in srgb, var(--center-a) 62%, transparent); } }
+
+  .mobile .node.center { width: 120px; height: 120px; font-size: 16px; gap: 4px; }
+  .mobile .node.center svg { width: 24px; height: 24px; }
+  .mobile .node.topic { width: calc(100% - 60px); }
+  .mobile .node.child { width: calc(100% - 88px); white-space: normal; min-height: 48px; }
+
+  /* Ablauf beim ersten Laden */
+  .intro .node { animation: appear var(--dur-3) var(--ease-out) both; }
+  .intro #edges path { stroke-dasharray: 1; animation: draw var(--dur-3) var(--ease-out) both; }
+  @keyframes appear { from { opacity: 0; transform: scale(.8); } }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+  /* ---------- Detail-Panel ---------- */
+  .scrim { position: fixed; inset: 0; z-index: 40; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-out); }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .panel {
+    --c: var(--primary);
+    position: fixed; z-index: 50; top: 12px; right: 12px; bottom: 12px; width: min(480px, calc(100% - 24px));
+    display: flex; flex-direction: column;
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-panel); box-shadow: var(--shadow-2);
+    overflow: hidden;
+    transform: translateX(calc(100% + 24px)); visibility: hidden;
+    transition: transform var(--dur-2) var(--ease-out), visibility 0s var(--dur-2);
+  }
+  .panel::before { content: ""; height: 4px; flex: none; background: linear-gradient(90deg, var(--c), color-mix(in srgb, var(--c) 30%, transparent)); }
+  .panel.open { transform: none; visibility: visible; transition: transform var(--dur-2) var(--ease-out); }
+  .panel-head { display: flex; align-items: flex-start; gap: 14px; padding: 20px 20px 12px; }
+  .panel-head .badge { width: 44px; height: 44px; }
+  .panel-head .badge svg { width: 26px; height: 26px; }
+  .panel-head .branch { font-size: 14px; color: var(--muted); }
+  .panel-head h2 { margin: 0; font-size: 26px; line-height: 1.2; }
+  .panel-head .btn { margin-left: auto; width: 44px; min-height: 44px; padding: 0; font-size: 18px; }
+  .panel-body { flex: 1; overflow-y: auto; padding: 4px 20px 20px; }
+  .panel-body > p { margin: 0 0 16px; }
+  .panel-body .note { padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--c) 9%, transparent); font-size: 15px; }
+  .panel-body dl { margin: 0; }
+  .panel-body dt { font-weight: 600; margin-top: 16px; padding-left: 14px; position: relative; }
+  .panel-body dt::before { content: ""; position: absolute; left: 0; top: .55em; width: 6px; height: 6px; border-radius: 2px; background: var(--c); }
+  .panel-body dt:first-child { margin-top: 0; }
+  .panel-body dd { margin: 2px 0 0 14px; color: var(--muted); }
+  .links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+  .links .btn { display: inline-flex; align-items: center; gap: 8px; }
+  .links .btn svg { width: 18px; height: 18px; color: color-mix(in srgb, var(--lc) 78%, var(--text)); }
+  .panel-foot { display: flex; justify-content: space-between; gap: 8px; padding: 12px 20px 16px; border-top: 1px solid var(--border); }
+  .panel-foot .btn[hidden] { display: block; visibility: hidden; }
+
+  @media (max-width: 759px) {
+    header { padding: 0 16px; }
+    header .hint { display: none; }
+    header .btn { margin-left: auto; }
+    .panel { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: 85dvh; border-radius: var(--r-panel) var(--r-panel) 0 0; transform: translateY(100%); }
+    .panel-foot { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>BBS II Wolfsburg<small>Tag der offenen Tür</small></h1>
+  <span class="hint" id="hint">Klicke auf einen Zweig, um ihn zu öffnen.</span>
+  <button class="btn" id="backBtn" hidden>Zur Übersicht</button>
+  <button class="btn" id="fsBtn">Vollbild</button>
+</header>
+
+<main id="map" aria-label="Mindmap Cyber-Angriffe">
+  <svg id="edges" aria-hidden="true"><defs id="defs"></defs></svg>
+</main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="pTitle">
+  <div class="panel-head">
+    <span class="badge" id="pIcon"></span>
+    <div>
+      <div class="branch" id="pBranch"></div>
+      <h2 id="pTitle"></h2>
+    </div>
+    <button class="btn quiet" id="pClose" aria-label="Details schließen">✕</button>
+  </div>
+  <div class="panel-body" id="pBody"></div>
+  <div class="panel-foot">
+    <button class="btn" id="pPrev"></button>
+    <button class="btn" id="pNext"></button>
+  </div>
+</aside>
+
+<script>
+/* ===== Symbole (Inline-SVG, siehe DESIGN.md) ===== */
+const ICONS = {
+  network: '<circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="5" r="1.8"/><circle cx="19" cy="5" r="1.8"/><circle cx="12" cy="20" r="1.8"/><path d="M10.2 10.2 6.3 6.3M13.8 10.2l3.9-3.9M12 14.5v3.7"/>',
+  hook: '<path d="M15 3v11a5 5 0 0 1-10 0v-2.5l3 3"/><circle cx="15" cy="3" r=".5"/>',
+  lock: '<rect x="5.5" y="11" width="13" height="10" rx="1.5"/><path d="M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11M12 15v2"/>',
+  waves: '<path d="M3 8c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0M3 13c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0M3 18c2-1.6 4-1.6 6 0s4 1.6 6 0 4-1.6 6 0"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  search: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.4-4.4"/>',
+  alert: '<path d="M12 4 21.5 20h-19z"/><path d="M12 10v4.5M12 17.5v.01"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.6-3.3 7.9-8 9-4.7-1.1-8-4.4-8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+  news: '<rect x="3.5" y="5" width="17" height="14" rx="1.5"/><path d="M7 9h10M7 12.5h10M7 16h6"/>'
+};
+const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+const badge = name => `<span class="badge">${icon(name)}</span>`;
+
+/* ===== Inhalte – Texte hier ändern oder ergänzen ===== */
+const SUB_LABELS = ["Arten von Angriffen", "Ursachen", "Folgen", "Schutzmaßnahmen", "Bekannte Beispiele"];
+const SUB_ICONS = ["target", "search", "alert", "shield", "news"];
+
+const CENTER = {
+  title: "Cyber-Angriffe",
+  lead: "Ein Cyber-Angriff ist ein gezielter Angriff auf Computer, Netzwerke, Server oder Daten. Meist wollen die Täter Geld erpressen, Daten stehlen oder Dienste lahmlegen. Betroffen sind Privatleute genauso wie Schulen, Krankenhäuser, Firmen und Behörden.",
+  note: "<b>Drei Regeln, die viel bringen:</b> Updates sofort installieren, überall die Zwei-Faktor-Anmeldung einschalten und regelmäßig Backups machen."
+};
+
+const TOPICS = [
+  {
+    id: "phishing", title: "Phishing", icon: "hook", angle: 205,
+    lead: "Beim Phishing (von engl. „fishing“, angeln) werfen Betrüger ihre Köder aus: gefälschte E-Mails, SMS, Anrufe oder Webseiten. Ziel sind Passwörter, Bankdaten und andere persönliche Informationen – oder dass du eine Schadsoftware öffnest.",
+    note: "<b>Gut zu wissen:</b> Viele große Angriffe, auch mit Ransomware, beginnen mit einer einzigen Phishing-Mail. Der Mensch ist oft die Schwachstelle, nicht die Technik.",
+    subs: [
+      [
+        ["E-Mail-Phishing", "Massenmails, die aussehen wie von Bank, PayPal, Amazon oder DHL: „Ihr Konto wurde gesperrt – bitte hier bestätigen.“"],
+        ["Spear-Phishing", "Gezielter Angriff auf eine bestimmte Person, mit echten Namen und Details, z. B. aus Social Media."],
+        ["Whaling / CEO-Fraud", "Angriff auf Chefs oder die Buchhaltung: „Hier ist der Chef, überweisen Sie bitte dringend 50.000 €.“"],
+        ["Smishing", "Phishing per SMS oder Messenger, z. B. „Ihr Paket konnte nicht zugestellt werden“."],
+        ["Vishing", "Phishing per Anruf, z. B. falsche Bankmitarbeiter oder „Microsoft-Support“ – inzwischen auch mit KI-Stimmen."],
+        ["Quishing", "Gefälschte QR-Codes, z. B. auf Parkautomaten oder in Briefen, die auf Betrugsseiten führen."],
+        ["Pharming", "Du wirst trotz richtig eingetippter Adresse auf eine gefälschte Webseite umgeleitet."]
+      ],
+      [
+        ["Menschliche Psyche", "Angreifer nutzen Angst, Neugier, Zeitdruck, Hilfsbereitschaft und Respekt vor Autoritäten aus (Social Engineering)."],
+        ["Fehlendes Wissen", "Wer die Warnzeichen nicht kennt, erkennt gefälschte Mails und Webseiten kaum."],
+        ["Leicht zu fälschende Absender", "Absendernamen und Logos lassen sich mit wenig Aufwand kopieren (Spoofing)."],
+        ["Öffentliche Daten", "Infos aus Social Media machen gezielte Angriffe glaubwürdig."],
+        ["Fehlende Technik", "Keine Zwei-Faktor-Anmeldung, schwache Spamfilter, dasselbe Passwort für viele Dienste."],
+        ["KI-Werkzeuge", "Phishing-Mails sind heute oft fehlerfrei geschrieben. Rechtschreibfehler als Warnzeichen fallen weg."]
+      ],
+      [
+        ["Gestohlene Konten", "Angreifer übernehmen E-Mail-, Social-Media- oder Gaming-Accounts und betrügen damit deine Kontakte."],
+        ["Finanzieller Schaden", "Leergeräumte Konten, Käufe auf fremde Rechnung, betrügerische Überweisungen."],
+        ["Identitätsdiebstahl", "Mit deinen Daten werden Verträge abgeschlossen oder Straftaten begangen."],
+        ["Einfallstor für Schadsoftware", "Ein Klick kann Ransomware oder Spionage-Software ins Firmennetz bringen."],
+        ["Datenschutzverstöße", "Firmen drohen Bußgelder nach der DSGVO, wenn Kundendaten abfließen."],
+        ["Rufschaden", "Kundinnen und Kunden verlieren das Vertrauen in das betroffene Unternehmen."]
+      ],
+      [
+        ["Erst denken, dann klicken", "Absenderadresse genau prüfen. Mit der Maus über Links fahren und die echte Zieladresse ansehen."],
+        ["Keine Daten per Mail oder SMS", "Banken und seriöse Firmen fragen nie per Mail, SMS oder Anruf nach Passwörtern oder TANs."],
+        ["Zwei-Faktor-Anmeldung / Passkeys", "Dann reicht ein gestohlenes Passwort allein nicht mehr zum Einloggen."],
+        ["Passwortmanager", "Für jeden Dienst ein eigenes, starkes Passwort. Auf Fake-Seiten füllt der Manager nichts aus."],
+        ["Im Zweifel selbst nachfragen", "Bank oder Firma über die offizielle Nummer oder App kontaktieren, nie über den Link in der Nachricht."],
+        ["Technik und Schulung", "Spamfilter, E-Mail-Absicherung (SPF, DKIM, DMARC) und regelmäßige Trainings."],
+        ["Melden", "Verdächtige Mails an die IT oder an das Phishing-Radar der Verbraucherzentrale weiterleiten."]
+      ],
+      [
+        ["Google und Facebook (2013–2015)", "Ein Betrüger schickte gefälschte Rechnungen eines echten Zulieferers. Die Konzerne überwiesen zusammen über 100 Mio. US-Dollar."],
+        ["Twitter-Hack (2020)", "Per Telefon-Phishing kamen Angreifer an interne Zugänge und kaperten Promi-Accounts (u. a. Obama, Musk) für einen Bitcoin-Betrug."],
+        ["US-Wahlkampf (2016)", "Eine gefälschte „Passwort ändern“-Mail führte zum Zugriff auf das Postfach von Hillary Clintons Wahlkampfleiter."],
+        ["Paket-SMS „FluBot“ (2021)", "In Deutschland kamen massenhaft SMS zu angeblichen Paketen. Der Link installierte Schadsoftware auf Android-Handys."]
+      ]
+    ]
+  },
+  {
+    id: "ransomware", title: "Ransomware", icon: "lock", angle: 335,
+    lead: "Ransomware (engl. „ransom“, Lösegeld) ist Erpressungssoftware. Sie verschlüsselt Dateien oder sperrt ganze Systeme und gibt sie angeblich erst gegen Lösegeld wieder frei, meist in Kryptowährung. Oft stehlen die Täter die Daten vorher zusätzlich.",
+    note: "<b>Gut zu wissen:</b> Das Bundesamt für Sicherheit in der Informationstechnik (BSI) zählt Ransomware zu den größten Cyber-Bedrohungen für Unternehmen, Kommunen und Krankenhäuser in Deutschland.",
+    subs: [
+      [
+        ["Crypto-Ransomware", "Verschlüsselt Dateien. Ohne den Schlüssel der Täter sind sie unbrauchbar."],
+        ["Locker-Ransomware", "Sperrt den ganzen Bildschirm oder das Gerät, statt einzelne Dateien zu verschlüsseln."],
+        ["Double Extortion", "Doppelte Erpressung: Daten werden verschlüsselt und gestohlen. „Zahlt, sonst veröffentlichen wir sie.“"],
+        ["Triple Extortion", "Zusätzlich DDoS-Angriffe oder Erpressung von Kunden und Patienten des Opfers."],
+        ["Ransomware-as-a-Service", "Kriminelle vermieten ihre Ransomware wie ein Abo an andere Täter und kassieren mit."],
+        ["Wiper (getarnt)", "Sieht aus wie Ransomware, zerstört die Daten aber endgültig. Zahlen hilft gar nichts."]
+      ],
+      [
+        ["Phishing-Mails", "Ein verseuchter Anhang (z. B. Rechnung.zip) oder Link ist das häufigste Einfallstor."],
+        ["Fehlende Updates", "Bekannte Sicherheitslücken in Windows, VPNs oder Servern werden ausgenutzt."],
+        ["Offene Fernzugänge", "Aus dem Internet erreichbare Remote-Desktop-Zugänge mit schwachen Passwörtern."],
+        ["Gestohlene Zugangsdaten", "Passwörter aus alten Datenlecks werden im Darknet gekauft und ausprobiert."],
+        ["Keine Netztrennung", "Ist das Netzwerk nicht aufgeteilt, verbreitet sich die Schadsoftware überall."],
+        ["Lohnendes Geschäft", "Kryptowährungen machen fast anonyme Zahlungen möglich, und viele Opfer zahlen."]
+      ],
+      [
+        ["Kompletter Stillstand", "Produktion, Verwaltung oder Kassen funktionieren tage- bis wochenlang nicht."],
+        ["Gefahr für Menschenleben", "Krankenhäuser müssen sich von der Notaufnahme abmelden und Operationen verschieben."],
+        ["Hohe Kosten", "Lösegeld, Wiederherstellung, IT-Fachleute und Umsatzausfall – oft Millionenbeträge."],
+        ["Veröffentlichte Daten", "Gestohlene Daten landen auf Leak-Seiten im Darknet."],
+        ["Keine Garantie", "Auch nach der Zahlung klappt das Entschlüsseln oft nicht ganz, und wer zahlt, wird gern erneut angegriffen."],
+        ["Rechtliche Folgen", "Meldepflichten, Datenschutz-Bußgelder und Schadensersatzforderungen."]
+      ],
+      [
+        ["Backups nach der 3-2-1-Regel", "3 Kopien auf 2 verschiedenen Medien, 1 davon offline. Und die Wiederherstellung auch testen."],
+        ["Updates sofort einspielen", "Betriebssystem, Programme, Router und Server immer aktuell halten."],
+        ["Zwei-Faktor-Anmeldung", "Vor allem für E-Mail, VPN und Fernzugänge."],
+        ["Minimale Rechte", "Niemand arbeitet im Alltag als Administrator. Jeder bekommt nur die Rechte, die er braucht."],
+        ["Netzwerk aufteilen", "Bereiche voneinander trennen, damit sich ein Befall nicht überall ausbreitet."],
+        ["Schutzsoftware", "Moderne Schutzprogramme (EDR) erkennen verdächtiges Verschlüsseln früh."],
+        ["Notfallplan", "Im Ernstfall: Gerät vom Netz trennen, IT informieren, Anzeige erstatten. Das BSI rät, kein Lösegeld zu zahlen. Hilfe gibt es bei nomoreransom.org."]
+      ],
+      [
+        ["WannaCry (2017)", "Über 200.000 Rechner in rund 150 Ländern befallen, u. a. britische Krankenhäuser und Anzeigetafeln der Deutschen Bahn."],
+        ["NotPetya (2017)", "Getarnt als Ransomware, zerstörte aber Daten. Die Reederei Maersk musste fast ihre gesamte IT neu aufbauen."],
+        ["Uniklinik Düsseldorf (2020)", "Die Klinik meldete sich von der Notfallversorgung ab, Rettungswagen wurden umgeleitet."],
+        ["Colonial Pipeline (2021)", "Die größte Treibstoff-Pipeline der USA stand still. Gezahlt wurden 4,4 Mio. US-Dollar Lösegeld."],
+        ["Anhalt-Bitterfeld (2021)", "Erster Cyber-Katastrophenfall in Deutschland. Die Kreisverwaltung war monatelang eingeschränkt."],
+        ["Südwestfalen-IT (2023)", "Der Angriff auf einen kommunalen IT-Dienstleister legte Verwaltungen von über 70 Kommunen in NRW lahm."]
+      ]
+    ]
+  },
+  {
+    id: "ddos", title: "DDoS-Angriffe", icon: "waves", angle: 90,
+    lead: "DDoS heißt „Distributed Denial of Service“, auf Deutsch etwa „verteilte Dienstblockade“. Tausende Geräte – meist ein Botnetz aus gekaperten Rechnern, Routern oder Webcams – schicken gleichzeitig Anfragen an einen Server, bis er unter der Last zusammenbricht.",
+    note: "<b>Gut zu wissen:</b> Stell dir vor, 100.000 Leute rufen gleichzeitig bei einer Pizzeria an. Echte Kunden kommen nicht mehr durch. Genau so wirkt ein DDoS-Angriff.",
+    subs: [
+      [
+        ["Volumen-Angriffe", "Die Internetleitung wird mit riesigen Datenmengen verstopft, z. B. durch UDP-Floods."],
+        ["Amplification / Reflection", "Kleine Anfragen an offene Server (z. B. DNS, NTP) erzeugen große Antworten, die beim Opfer landen – wie ein Verstärker."],
+        ["Protokoll-Angriffe", "Z. B. SYN-Flood: Massenhaft halb geöffnete Verbindungen erschöpfen Server und Firewalls."],
+        ["Angriffe auf Anwendungen", "Scheinbar normale Anfragen an aufwendige Funktionen einer Webseite (HTTP-Flood) überlasten den Server."],
+        ["Botnetz-Angriffe", "Zehntausende gehackte Geräte greifen gleichzeitig an. Ihre Besitzer merken davon nichts."],
+        ["Ransom-DDoS", "Erpressung: „Zahlt, oder eure Webseite geht offline.“"]
+      ],
+      [
+        ["Unsichere IoT-Geräte", "Webcams, Router und Smart-Home-Geräte mit Standardpasswort werden leicht zu Bots."],
+        ["DDoS zum Mieten", "„Booter“- oder „Stresser“-Dienste verkaufen Angriffe für wenige Euro, auch an Laien. Das ist strafbar."],
+        ["Erpressung", "Kriminelle wollen Geld dafür, dass der Angriff aufhört."],
+        ["Hacktivismus und Politik", "Politisch motivierte Gruppen legen z. B. Webseiten von Behörden lahm."],
+        ["Ablenkung", "Während die IT mit dem DDoS kämpft, läuft im Hintergrund ein anderer Angriff."],
+        ["Rache und Konkurrenz", "Z. B. gegen Gaming-Server, Mitbewerber oder ehemalige Arbeitgeber."]
+      ],
+      [
+        ["Dienste fallen aus", "Webseiten, Onlineshops, Online-Banking oder Spieleserver sind nicht erreichbar."],
+        ["Umsatzverluste", "Jede Minute Ausfall kostet Onlineshops und Dienstleister Geld."],
+        ["Imageschaden", "Kundinnen und Kunden wandern ab, wenn ein Dienst immer wieder ausfällt."],
+        ["Hohe Abwehrkosten", "Schutzdienste, zusätzliche Bandbreite und Personal kosten viel."],
+        ["Kollateralschäden", "Auch andere Kunden desselben Anbieters oder Rechenzentrums können ausfallen."],
+        ["Deckmantel für Einbrüche", "Ein DDoS kann von Datendiebstahl oder Ransomware ablenken."]
+      ],
+      [
+        ["DDoS-Schutzdienste und CDN", "Spezialisierte Anbieter filtern den Angriffsverkehr, bevor er den Server erreicht."],
+        ["Rate Limiting", "Begrenzt, wie viele Anfragen eine Adresse pro Sekunde stellen darf."],
+        ["Lastverteilung und Reserven", "Load Balancer und Cloud-Kapazitäten verteilen die Last auf viele Server."],
+        ["Web Application Firewall", "Erkennt und blockiert verdächtige Anfragen an die Webseite."],
+        ["Notfallplan mit dem Provider", "Vorher absprechen, wer im Angriffsfall was tut."],
+        ["Selbst kein Bot werden", "Standardpasswörter von Router, Kamera und Co. ändern und die Firmware aktualisieren."]
+      ],
+      [
+        ["Estland (2007)", "Wochenlange Angriffe legten Webseiten von Regierung, Banken und Medien eines ganzen Landes lahm."],
+        ["Mirai-Botnetz (2016)", "Gehackte Webcams und Router griffen den DNS-Anbieter Dyn an. Twitter, Netflix, Spotify und viele mehr waren stundenlang gestört."],
+        ["GitHub (2018)", "Angriff mit 1,35 Terabit pro Sekunde über Memcached-Server, nach rund 10 Minuten abgewehrt."],
+        ["Google (2023)", "Angriff mit 398 Millionen Anfragen pro Sekunde über eine neue Lücke im HTTP/2-Protokoll („Rapid Reset“)."],
+        ["Deutsche Behörden (seit 2022)", "Prorussische Hacktivisten legen immer wieder Webseiten von Ministerien, Städten und Flughäfen zeitweise lahm."]
+      ]
+    ]
+  }
+];
+
+// Selbstprüfung der Inhalte: jeder Zweig braucht alle 5 Unterpunkte mit Text
+TOPICS.forEach(t => console.assert(t.subs.length === SUB_LABELS.length && t.subs.every(s => s.length > 0), "Inhalt unvollständig:", t.id));
+
+/* ===== Mindmap ===== */
+const map = document.getElementById("map"), svg = document.getElementById("edges"), defs = document.getElementById("defs");
+const header = document.querySelector("header"), backBtn = document.getElementById("backBtn");
+const NS = "http://www.w3.org/2000/svg";
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const colorVar = id => `var(--${id})`;
+const rad = a => a * Math.PI / 180;
+const nodes = [], edges = [];
+let focus = null;   // Index des geöffneten Zweigs (Desktop: Fokus-Ansicht, Handy: aufgeklapptes Akkordeon)
+let mobile = false;
+
+function makeNode(cls, html, color, onClick) {
+  const el = document.createElement("button");
+  el.className = "node " + cls;
+  el.innerHTML = html;
+  el.style.setProperty("--c", color);
+  el.addEventListener("click", onClick);
+  map.appendChild(el);
+  const n = { el, x: 0, y: 0, s: 1, o: 1 };
+  nodes.push(n);
+  return n;
+}
+
+function makeEdge(a, b, ti, fromColor) {
+  const id = "g" + edges.length, to = colorVar(TOPICS[ti].id);
+  defs.insertAdjacentHTML("beforeend",
+    `<linearGradient id="${id}" gradientUnits="userSpaceOnUse"><stop offset="0" style="stop-color:${fromColor || to}"/><stop offset="1" style="stop-color:${to};stop-opacity:${fromColor ? 1 : .55}"/></linearGradient>`);
+  const p = document.createElementNS(NS, "path");
+  p.setAttribute("pathLength", "1");
+  p.setAttribute("stroke", `url(#${id})`);
+  p.style.setProperty("--glow", to);
+  svg.appendChild(p);
+  const e = { a, b, ti, sub: !fromColor, p, g: defs.lastElementChild };
+  b.inEdge = e;
+  edges.push(e);
+}
+
+const center = makeNode("center", `${icon("network")}<span>Cyber-<br>Angriffe</span>`, "var(--center-a)",
+  () => (!mobile && focus !== null) ? setFocus(null) : openCenter());
+TOPICS.forEach((t, ti) => {
+  t.node = makeNode("topic", `${badge(t.icon)}<span>${t.title}</span>`, colorVar(t.id), () => onTopic(ti));
+  makeEdge(center, t.node, ti, "var(--primary)");
+  t.subNodes = SUB_LABELS.map((label, si) => {
+    const n = makeNode("child", `${badge(SUB_ICONS[si])}<span>${label}</span>`, colorVar(t.id), () => openSub(ti, si));
+    makeEdge(t.node, n, ti);
+    return n;
+  });
+});
+
+// Hover/Fokus: angeschlossene Linien leuchten auf
+nodes.forEach(n => {
+  const glow = on => edges.forEach(e => (e.a === n || e.b === n) && e.p.classList.toggle("glow", on));
+  n.el.addEventListener("pointerenter", () => glow(true));
+  n.el.addEventListener("pointerleave", () => glow(false));
+  n.el.addEventListener("focus", () => glow(true));
+  n.el.addEventListener("blur", () => glow(false));
+});
+
+function onTopic(ti) {
+  if (mobile) return setFocus(focus === ti ? null : ti);
+  focus === ti ? openTopic(ti) : setFocus(ti);
+}
+function setFocus(ti) { focus = ti; layout(); }
+
+/* ---------- Ziel-Positionen ---------- */
+function measure() { nodes.forEach(n => { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; }); }
+
+function planDesktop(W, H, f) {
+  const T = new Map(), set = (n, x, y, s = 1, o = 1) => T.set(n, { x, y, s, o });
+  const cx = W / 2, cy = H / 2, pad = 20;
+  if (f === null) {
+    set(center, cx, cy);
+    const maxW = Math.max(...TOPICS.flatMap(t => t.subNodes.map(n => n.w)));
+    const Rx = W / 2 - maxW / 2 - pad, Ry = H / 2 - 30 - pad;
+    TOPICS.forEach(t => {
+      const a = rad(t.angle);
+      set(t.node, cx + Math.cos(a) * Rx * .46, cy + Math.sin(a) * Ry * .5);
+      t.subNodes.forEach((n, i) => {
+        const aa = rad(t.angle + (i - 2) * 22);
+        set(n, cx + Math.cos(aa) * Rx, cy + Math.sin(aa) * Ry);
+      });
+    });
+  } else {
+    // Fokus: Zentrum nach links, gewählter Zweig in die Mitte, Unterpunkte im Bogen rechts
+    const lx = Math.max(110, W * .13);
+    set(center, lx, cy, .8);
+    let k = 0;
+    TOPICS.forEach((t, ti) => {
+      if (ti === f) return;
+      const ty = cy + (k++ ? 1 : -1) * Math.min(H * .3, 190);
+      set(t.node, lx, ty, .85, .55);
+      t.subNodes.forEach(n => set(n, lx, ty, .4, 0));
+    });
+    const t = TOPICS[f], tx = W * .38;
+    set(t.node, tx, cy, 1.08);
+    const maxW = Math.max(...t.subNodes.map(n => n.w));
+    const R = Math.min(W - tx - maxW / 2 - pad, W * .4), Ry = H / 2 - 30 - pad;
+    t.subNodes.forEach((n, i) => {
+      const a = rad((i - 2) * 34);
+      set(n, tx + Math.cos(a) * R, cy + Math.sin(a) * Ry);
+    });
+  }
+  return { T, fits: relax(T, W, H, pad) };
+}
+
+// Überlappende Karten auseinanderschieben und im Rand halten; false = passt nicht
+function relax(T, W, H, pad) {
+  const items = [...T].filter(([, t]) => t.o > 0).map(([n, t]) => ({ n, t }));
+  const gap = 12;
+  for (let it = 0; it < 80; it++) {
+    let overlap = false;
+    for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+      const A = items[i], B = items[j];
+      const ox = (A.n.w * A.t.s + B.n.w * B.t.s) / 2 + gap - Math.abs(A.t.x - B.t.x);
+      const oy = (A.n.h * A.t.s + B.n.h * B.t.s) / 2 + gap - Math.abs(A.t.y - B.t.y);
+      if (ox <= 0 || oy <= 0) continue;
+      overlap = true;
+      const wa = A.n === center ? 0 : B.n === center ? 1 : .5, wb = 1 - wa;
+      if (ox < oy) { const d = Math.sign(B.t.x - A.t.x) || 1; A.t.x -= d * ox * wa; B.t.x += d * ox * wb; }
+      else { const d = Math.sign(B.t.y - A.t.y) || 1; A.t.y -= d * oy * wa; B.t.y += d * oy * wb; }
+    }
+    items.forEach(({ n, t }) => {
+      const hw = n.w * t.s / 2, hh = n.h * t.s / 2;
+      t.x = Math.min(Math.max(t.x, hw + pad), W - hw - pad);
+      t.y = Math.min(Math.max(t.y, hh + pad), H - hh - pad);
+    });
+    if (!overlap) return true;
+  }
+  return false;
+}
+
+function planMobile(W) {
+  const T = new Map(), set = (n, x, y, s = 1, o = 1) => T.set(n, { x, y, s, o });
+  const left = 44, subLeft = 72;
+  set(center, W / 2, 12 + center.h / 2);
+  let y = 12 + center.h + 36;
+  TOPICS.forEach((t, ti) => {
+    const ty = y + t.node.h / 2;
+    set(t.node, left + t.node.w / 2, ty);
+    y += t.node.h + 10;
+    t.subNodes.forEach(n => {
+      if (focus !== ti) return set(n, subLeft + n.w / 2, ty, .9, 0);
+      set(n, subLeft + n.w / 2, y + n.h / 2);
+      y += n.h + 8;
+    });
+    y += 14;
+  });
+  return { T, height: y + 16 };
+}
+
+/* ---------- Linien ---------- */
+// Randpunkt einer Karte: seitlich (horizontal) oder oben/unten (vertikal)
+const side = (n, horiz, dir) => horiz ? [n.x + dir * n.w * n.s / 2, n.y] : [n.x, n.y + dir * n.h * n.s / 2];
+
+function edgePath(e) {
+  const A = e.a, B = e.b;
+  if (mobile) {
+    const bx = B.x - B.w * B.s / 2 - 2, by = B.y;
+    if (e.sub) {
+      const x = A.x - A.w * A.s / 2 + 16, y = A.y + A.h * A.s / 2;
+      return [`M${x},${y} L${x},${by - 12} Q${x},${by} ${x + 12},${by} L${bx},${by}`, x, y, bx, by];
+    }
+    const r = A.w * A.s / 2, dx = (e.ti - 1) * 18, sx = A.x + dx, sy = A.y + Math.sqrt(r * r - dx * dx);
+    const sp = 16 + e.ti * 7;
+    return [`M${sx},${sy} C${sx},${sy + 28} ${sp},${sy + 12} ${sp},${sy + 44} L${sp},${by - 14} Q${sp},${by} ${sp + 14},${by} L${bx},${by}`, sx, sy, bx, by];
+  }
+  const horiz = Math.abs(B.x - A.x) >= Math.abs(B.y - A.y);
+  const dir = Math.sign(horiz ? B.x - A.x : B.y - A.y) || 1;
+  const [sx, sy] = side(A, horiz, dir), [ex, ey] = side(B, horiz, -dir);
+  const ex2 = horiz ? ex - dir * 3 : ex, ey2 = horiz ? ey : ey - dir * 3;
+  const m = horiz ? (sx + ex2) / 2 : (sy + ey2) / 2;
+  const c = horiz ? `C${m},${sy} ${m},${ey2}` : `C${sx},${m} ${ex2},${m}`;
+  return [`M${sx},${sy} ${c} ${ex2},${ey2}`, sx, sy, ex2, ey2];
+}
+
+function render() {
+  nodes.forEach(n => {
+    n.el.style.left = n.x + "px"; n.el.style.top = n.y + "px";
+    n.el.style.setProperty("--s", n.s); n.el.style.opacity = n.o;
+  });
+  edges.forEach(e => {
+    const [d, x1, y1, x2, y2] = edgePath(e);
+    e.p.setAttribute("d", d);
+    e.p.style.opacity = Math.min(e.a.o, e.b.o);
+    Object.entries({ x1, y1, x2, y2 }).forEach(([k, v]) => e.g.setAttribute(k, v));
+  });
+}
+
+let raf;
+function animateTo(T, instant) {
+  cancelAnimationFrame(raf);
+  const from = new Map(nodes.map(n => [n, { x: n.x, y: n.y, s: n.s, o: n.o }]));
+  const dur = instant || reduced.matches ? 0 : 380, t0 = performance.now();
+  const step = now => {
+    const p = dur ? Math.min(1, (now - t0) / dur) : 1, k = 1 - Math.pow(1 - p, 4);
+    nodes.forEach(n => {
+      const a = from.get(n), b = T.get(n);
+      for (const key of ["x", "y", "s", "o"]) n[key] = a[key] + (b[key] - a[key]) * k;
+    });
+    render();
+    if (p < 1) raf = requestAnimationFrame(step);
+    else nodes.forEach(n => n.el.inert = n.o < .05); // versteckte Karten nicht per Tab erreichbar
+  };
+  step(t0);
+}
+
+function layout(instant) {
+  map.classList.remove("mobile");
+  map.style.height = "";
+  let plan = null;
+  if (innerWidth >= 760) {
+    measure();
+    const W = map.clientWidth, H = map.clientHeight;
+    const overview = planDesktop(W, H, null);
+    if (overview.fits) plan = focus === null ? overview : planDesktop(W, H, focus);
+  }
+  mobile = !plan;
+  if (mobile) {
+    map.classList.add("mobile");
+    measure();
+    plan = planMobile(map.clientWidth);
+    map.style.height = plan.height + "px";
+  }
+  TOPICS.forEach((t, ti) => t.node.el.setAttribute("aria-expanded", focus === null && !mobile ? true : focus === ti));
+  backBtn.hidden = mobile || focus === null;
+  document.getElementById("hint").textContent = focus === null ? "Klicke auf einen Zweig, um ihn zu öffnen." : "Klicke auf einen Unterpunkt für die Details.";
+  animateTo(plan.T, instant);
+}
+
+// Erst das Zentrum, dann wächst ein Zweig nach dem anderen
+function intro() {
+  if (reduced.matches) return;
+  map.classList.add("intro");
+  let t = .35;
+  TOPICS.forEach(tp => {
+    tp.node.inEdge.p.style.animationDelay = t + "s";
+    tp.node.el.style.animationDelay = (t + .2) + "s";
+    tp.subNodes.forEach((n, j) => {
+      const d = t + .45 + j * .07;
+      n.inEdge.p.style.animationDelay = d + "s";
+      n.el.style.animationDelay = (d + .18) + "s";
+    });
+    t += .3;
+  });
+  setTimeout(() => map.classList.remove("intro"), (t + 1.2) * 1000);
+}
+
+/* ===== Detail-Panel ===== */
+const panel = document.getElementById("panel"), scrim = document.getElementById("scrim");
+const pIcon = document.getElementById("pIcon"), pBranch = document.getElementById("pBranch");
+const pTitle = document.getElementById("pTitle"), pBody = document.getElementById("pBody");
+const pPrev = document.getElementById("pPrev"), pNext = document.getElementById("pNext");
+let nav = {}, lastFocus = null;
+
+const linkList = links => `<ul class="links">${links.map(([label, ic, color], i) =>
+  `<li><button class="btn" data-go="${i}" style="--lc:${color}">${icon(ic)}${label}</button></li>`).join("")}</ul>`;
+
+function show({ color, ic, branch, title, body, links = [], prev, next, active }) {
+  panel.style.setProperty("--c", color);
+  pIcon.innerHTML = icon(ic);
+  pBranch.textContent = branch;
+  pTitle.textContent = title;
+  pBody.innerHTML = body + (links.length ? linkList(links) : "");
+  pBody.scrollTop = 0;
+  nav = { prev, next, links };
+  pPrev.hidden = !prev; pNext.hidden = !next;
+  if (prev) pPrev.textContent = "Zurück: " + prev[0];
+  if (next) pNext.textContent = "Weiter: " + next[0];
+  map.querySelectorAll(".node.active").forEach(n => n.classList.remove("active"));
+  active?.classList.add("active");
+  if (!panel.classList.contains("open")) {
+    lastFocus = document.activeElement;
+    panel.classList.add("open"); scrim.classList.add("open");
+    map.inert = header.inert = true; // Tab bleibt im Panel
+    document.getElementById("pClose").focus();
+  }
+}
+function closePanel() {
+  panel.classList.remove("open"); scrim.classList.remove("open");
+  map.inert = header.inert = false;
+  map.querySelectorAll(".node.active").forEach(n => n.classList.remove("active"));
+  lastFocus?.focus();
+}
+// Panel und Mindmap bleiben synchron: der passende Zweig ist offen
+const ensureFocus = ti => { if (focus !== ti) setFocus(ti); };
+
+function openCenter() {
+  show({
+    color: "var(--primary)", ic: "network", branch: "Übersicht", title: CENTER.title, active: center.el,
+    body: `<p>${CENTER.lead}</p><p class="note">${CENTER.note}</p>`,
+    links: TOPICS.map((t, i) => [t.title, t.icon, colorVar(t.id), () => openTopic(i)]),
+    next: [TOPICS[0].title, () => openTopic(0)]
+  });
+}
+function openTopic(ti) {
+  const t = TOPICS[ti];
+  ensureFocus(ti);
+  show({
+    color: colorVar(t.id), ic: t.icon, branch: "Cyber-Angriffe", title: t.title, active: t.node.el,
+    body: `<p>${t.lead}</p><p class="note">${t.note}</p>`,
+    links: SUB_LABELS.map((l, si) => [l, SUB_ICONS[si], colorVar(t.id), () => openSub(ti, si)]),
+    prev: ti > 0 ? [TOPICS[ti - 1].title, () => openTopic(ti - 1)] : ["Übersicht", openCenter],
+    next: [SUB_LABELS[0], () => openSub(ti, 0)]
+  });
+}
+function openSub(ti, si) {
+  const t = TOPICS[ti], nt = TOPICS[ti + 1];
+  ensureFocus(ti);
+  show({
+    color: colorVar(t.id), ic: SUB_ICONS[si], branch: t.title, title: SUB_LABELS[si], active: t.subNodes[si].el,
+    body: `<dl>${t.subs[si].map(([dt, dd]) => `<dt>${dt}</dt><dd>${dd}</dd>`).join("")}</dl>`,
+    prev: si > 0 ? [SUB_LABELS[si - 1], () => openSub(ti, si - 1)] : [t.title, () => openTopic(ti)],
+    next: si < SUB_LABELS.length - 1 ? [SUB_LABELS[si + 1], () => openSub(ti, si + 1)]
+        : nt ? [nt.title, () => openTopic(ti + 1)] : null
+  });
+}
+
+pBody.addEventListener("click", e => {
+  const b = e.target.closest("[data-go]");
+  if (b) nav.links[b.dataset.go][3]();
+});
+pPrev.onclick = () => nav.prev?.[1]();
+pNext.onclick = () => nav.next?.[1]();
+document.getElementById("pClose").onclick = closePanel;
+scrim.onclick = closePanel;
+backBtn.onclick = () => setFocus(null);
+document.addEventListener("keydown", e => {
+  if (panel.classList.contains("open")) {
+    if (e.key === "Escape") closePanel();
+    if (e.key === "ArrowRight") nav.next?.[1]();
+    if (e.key === "ArrowLeft") nav.prev?.[1]();
+  } else if (e.key === "Escape" && focus !== null) setFocus(null);
+});
+
+// Vollbild für den Infostand-Bildschirm (iPhone kann das nicht)
+const fsBtn = document.getElementById("fsBtn");
+if (!document.fullscreenEnabled) fsBtn.hidden = true;
+fsBtn.onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+
+addEventListener("resize", () => { cancelAnimationFrame(raf); requestAnimationFrame(() => layout(true)); });
+layout(true);
+intro();
+</script>
+</body>
+</html>
