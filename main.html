@@ -6,29 +6,19 @@
 <meta name="color-scheme" content="light dark">
 <title>Cyber-Angriffe – Mindmap | BBS II Wolfsburg</title>
 <style>
-  /* Tokens: siehe DESIGN.md */
   :root {
-    --bg: #EEF2F7; --bg-glow: #FFFFFF; --grid: rgb(37 99 201 / .07);
-    --surface: #FFFFFF; --border: #D9E0EA; --text: #121A26; --muted: #556274;
-    --primary: #2563C9; --center-a: #2E6BD6; --center-b: #1A3A85;
-    --phishing: #0891B2; --ransomware: #E11D48; --ddos: #C58A00;
-    --shadow-1: 0 1px 2px rgb(16 24 40 / .06), 0 4px 12px rgb(16 24 40 / .06);
-    --shadow-2: 0 2px 4px rgb(16 24 40 / .08), 0 14px 32px rgb(16 24 40 / .14);
-    --scrim: rgb(15 23 42 / .35); --noise: .035;
+    color-scheme: dark;
+    --bg: #000000; --grid: rgb(255 255 255 / .045);
+    --surface: rgb(255 255 255 / .045); --surface-solid: #0A0C10;
+    --border: rgb(255 255 255 / .11); --text: #F2F4F8; --muted: #8B94A5;
+    --primary: #7FB2FF; --center-a: #4C8DFF; --center-b: #0A1020;
+    --phishing: #2DD4E6; --ransomware: #FF5D7E; --ddos: #FFC53D;
+    --shadow-1: 0 1px 2px rgb(0 0 0 / .6), 0 8px 24px rgb(0 0 0 / .45);
+    --shadow-2: 0 2px 6px rgb(0 0 0 / .7), 0 20px 56px rgb(0 0 0 / .65);
+    --scrim: rgb(0 0 0 / .66); --noise: .028;
     --r-card: 12px; --r-badge: 8px; --r-panel: 16px;
     --dur-1: 200ms; --dur-2: 300ms; --dur-3: 400ms;
     --ease-out: cubic-bezier(.22, 1, .36, 1); --ease-in-out: cubic-bezier(.65, 0, .35, 1);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #0B1018; --bg-glow: #17243B; --grid: rgb(110 168 255 / .06);
-      --surface: #141C28; --border: #273345; --text: #E8EDF4; --muted: #9BA8BA;
-      --primary: #6EA8FF;
-      --phishing: #22D3EE; --ransomware: #FB7185; --ddos: #FACC15;
-      --shadow-1: 0 1px 2px rgb(0 0 0 / .4), 0 6px 18px rgb(0 0 0 / .3);
-      --shadow-2: 0 2px 6px rgb(0 0 0 / .5), 0 16px 40px rgb(0 0 0 / .5);
-      --scrim: rgb(0 0 0 / .5); --noise: .05;
-    }
   }
   @property --h { syntax: "<number>"; inherits: false; initial-value: 1; }
 
@@ -38,10 +28,9 @@
   body {
     font: 400 16px/1.55 "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     color: var(--text);
-    background: radial-gradient(ellipse 75% 65% at 50% 42%, var(--bg-glow), var(--bg) 72%) fixed var(--bg);
+    background: var(--bg);
     overflow-x: hidden;
   }
-  /* Raster + Rauschen für Tiefe */
   body::before, body::after { content: ""; position: fixed; inset: 0; pointer-events: none; z-index: -1; }
   body::before {
     background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
@@ -54,9 +43,17 @@
   }
   svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
-  header { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 24px; }
-  header h1 { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.2; }
-  header h1 small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+  header { display: flex; align-items: center; gap: 12px; height: 64px; padding: 0 24px; border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 30; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(12px); }
+  header h1 { margin: 0; font-size: 16px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+  header h1 small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); letter-spacing: 0; }
+  .brand { display: flex; align-items: center; }
+  .brand .plate { display: block; padding: 7px 10px; border-radius: 8px; background: #F6F7F9; }
+  .brand .plate span { display: block; width: 80px; height: 40px; overflow: hidden; }
+  .brand .plate img { display: block; width: 110px; height: auto; }
+  .brand b { display: none; font-size: 16px; }
+  .brand.failed .plate { display: none; }
+  .brand.failed b { display: block; }
+  header .divider { width: 1px; height: 30px; background: var(--border); }
   header .hint { margin-left: auto; font-size: 14px; color: var(--muted); }
   .btn {
     font: inherit; font-size: 14px; font-weight: 600; line-height: 1; color: var(--text); cursor: pointer;
@@ -68,24 +65,33 @@
   .btn.quiet { background: none; border-color: transparent; }
   :focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 
-  #map { position: relative; width: 100%; height: calc(100vh - 64px); height: calc(100dvh - 64px); min-height: 480px; }
+  #map { position: relative; width: 100%; height: calc(100vh - 102px); height: calc(100dvh - 102px); min-height: 480px; }
   #map.mobile { min-height: 0; }
   #edges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
   #edges path { fill: none; stroke-width: 2; stroke-linecap: round; transition: stroke-width var(--dur-1) var(--ease-out), filter var(--dur-1); }
-  #edges path.glow { stroke-width: 3.5; filter: drop-shadow(0 0 6px var(--glow)); }
+  #edges path.glow { stroke-width: 3.5; filter: drop-shadow(0 0 8px var(--glow)); }
+  #edges path.pulse { stroke: var(--glow); stroke-width: 3; opacity: 0; stroke-dasharray: .07 .93; }
+  #edges path.pulse.run { opacity: .95; animation: pulse 1.1s linear infinite; }
+  @keyframes pulse { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
-  /* ---------- Karten ---------- */
   .node {
     position: absolute; left: 0; top: 0;
-    translate: -50% -50%; scale: calc(var(--s, 1) * var(--h, 1)); /* Standardwert für Browser ohne @property */
+    translate: -50% -50%; scale: calc(var(--s, 1) * var(--h, 1));
     display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 10px;
     white-space: nowrap; text-align: left;
     font: inherit; font-size: 15px; font-weight: 600; line-height: 1.25; color: var(--text);
-    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-card);
+    background: color-mix(in srgb, var(--c) 8%, var(--surface));
+    backdrop-filter: blur(10px);
+    border: 1px solid color-mix(in srgb, var(--c) 20%, var(--border)); border-radius: var(--r-card);
     box-shadow: var(--shadow-1); cursor: pointer;
-    transition: --h var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out), border-color var(--dur-1);
+    transition: --h var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out),
+                border-color var(--dur-1), background var(--dur-1);
   }
-  .node:hover, .node:focus-visible { --h: 1.04; box-shadow: var(--shadow-2); border-color: color-mix(in srgb, var(--c) 45%, var(--border)); }
+  .node:hover, .node:focus-visible {
+    --h: 1.04; background: color-mix(in srgb, var(--c) 16%, var(--surface));
+    box-shadow: var(--shadow-2), 0 0 24px color-mix(in srgb, var(--c) 22%, transparent);
+    border-color: color-mix(in srgb, var(--c) 62%, var(--border));
+  }
   .node:active { --h: .98; }
   .node.active { border-color: var(--c); }
   .badge {
@@ -101,33 +107,116 @@
   .node.center {
     width: 176px; height: 176px; border-radius: 50%; border: 0; padding: 0;
     flex-direction: column; justify-content: center; gap: 8px; text-align: center; white-space: normal;
-    font-size: 22px; font-weight: 700; line-height: 1.15; color: #fff;
-    background: radial-gradient(circle at 30% 25%, color-mix(in srgb, var(--center-a) 72%, #fff), var(--center-a) 38%, var(--center-b));
-    box-shadow: 0 0 0 8px color-mix(in srgb, var(--center-a) 14%, transparent), 0 10px 40px color-mix(in srgb, var(--center-a) 45%, transparent);
-    animation: glow 3.2s var(--ease-in-out) infinite;
+    font-size: 22px; font-weight: 700; letter-spacing: -.01em; line-height: 1.15; color: #fff;
+    background: radial-gradient(circle at 50% 42%, #10192E, var(--center-b) 62%, #000);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14), 0 0 0 1px rgb(255 255 255 / .06),
+                0 0 70px color-mix(in srgb, var(--center-a) 26%, transparent);
+    animation: glow 4.8s var(--ease-in-out) infinite;
   }
-  .node.center svg { width: 32px; height: 32px; }
-  @keyframes glow { 50% { box-shadow: 0 0 0 14px color-mix(in srgb, var(--center-a) 8%, transparent), 0 10px 60px color-mix(in srgb, var(--center-a) 62%, transparent); } }
+  .node.center::before {
+    content: ""; position: absolute; inset: -1px; border-radius: 50%; pointer-events: none;
+    background: conic-gradient(from 0deg, transparent 0 58%, color-mix(in srgb, var(--center-a) 55%, transparent) 76%, #BFD6FF 86%, transparent 94%);
+    -webkit-mask: radial-gradient(circle closest-side, transparent 96%, #000 96.5%);
+    mask: radial-gradient(circle closest-side, transparent 96%, #000 96.5%);
+    animation: sweep 9s linear infinite;
+  }
+  .node.center svg { width: 32px; height: 32px; color: var(--primary); }
+  @keyframes sweep { to { rotate: 360deg; } }
+  @keyframes glow { 50% { box-shadow: inset 0 0 0 1px rgb(255 255 255 / .2), 0 0 0 1px rgb(255 255 255 / .08), 0 0 100px color-mix(in srgb, var(--center-a) 42%, transparent); } }
 
   .mobile .node.center { width: 120px; height: 120px; font-size: 16px; gap: 4px; }
   .mobile .node.center svg { width: 24px; height: 24px; }
   .mobile .node.topic { width: calc(100% - 60px); }
   .mobile .node.child { width: calc(100% - 88px); white-space: normal; min-height: 48px; }
 
-  /* Ablauf beim ersten Laden */
   .intro .node { animation: appear var(--dur-3) var(--ease-out) both; }
   .intro #edges path { stroke-dasharray: 1; animation: draw var(--dur-3) var(--ease-out) both; }
   @keyframes appear { from { opacity: 0; transform: scale(.8); } }
   @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
-  /* ---------- Detail-Panel ---------- */
+  #splash {
+    position: fixed; inset: 0; z-index: 60; background: #000; cursor: pointer;
+    display: grid; align-content: center; justify-content: center;
+    grid-template-columns: minmax(0, 1200px); gap: clamp(28px, 4.5vh, 52px);
+    padding: 24px clamp(20px, 7vw, 104px); overflow-y: auto; align-content: safe center;
+  }
+  @media (orientation: landscape) and (max-height: 520px) {
+    #splash { grid-template-columns: repeat(3, minmax(0, 1fr)); justify-content: stretch; gap: clamp(16px, 3vw, 32px); }
+    #splash .stat b { font-size: clamp(26px, 4.6vw, 56px); }
+  }
+  #splash.done { opacity: 0; pointer-events: none; transition: opacity 520ms var(--ease-out); }
+  .splashing header, .splashing #map, .splashing footer { visibility: hidden; }
+  .stat { display: grid; gap: 6px; opacity: 0; border-left: 2px solid var(--c); padding-left: clamp(16px, 2.4vw, 30px); }
+  .stat.in { animation: statIn 460ms var(--ease-out) both; }
+  @keyframes statIn { from { opacity: 0; translate: 0 26px; } to { opacity: 1; translate: 0 0; } }
+  .stat b {
+    font-size: clamp(44px, 9.5vw, 168px); font-weight: 700; line-height: .95; letter-spacing: -.035em;
+    font-variant-numeric: tabular-nums; font-feature-settings: "tnum";
+  }
+  .stat span { font-size: clamp(15px, 1.5vw, 19px); line-height: 1.45; max-width: 54ch; }
+  .stat small { font-size: clamp(13px, 1.25vw, 15px); line-height: 1.45; color: var(--muted); max-width: 54ch; }
+
+  #explain {
+    position: fixed; inset: 0; z-index: 55; display: grid; place-items: center; padding: 24px;
+    background: #000; cursor: pointer; opacity: 0; transition: opacity 280ms var(--ease-out);
+  }
+  #explain.show { opacity: 1; }
+  #explain[hidden] { display: none; }
+  #explain .stage { width: min(520px, 100%); max-height: 100%; display: grid; gap: 10px; justify-items: center; text-align: center; }
+  #exArt { width: 100%; color: var(--c); }
+  #exArt svg { display: block; width: 100%; height: auto; max-height: 46vh; overflow: hidden; stroke-width: 2.2; }
+  #explain h2 { margin: 10px 0 0; font-size: clamp(20px, 5.5vw, 28px); line-height: 1.2; letter-spacing: -.01em; }
+  #explain p { margin: 0; max-width: 42ch; font-size: clamp(15px, 4vw, 17px); line-height: 1.5; color: color-mix(in srgb, var(--text) 82%, transparent); }
+
+  .scene .fill { fill: currentColor; stroke: none; }
+  .scene .ink { stroke: var(--text); }
+  .scene .box { transform-box: fill-box; transform-origin: center; }
+  @keyframes exPop { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+  @keyframes exIn { from { opacity: 0; transform: translateX(-40px); } to { opacity: 1; transform: none; } }
+
+  .ddos .bot { opacity: 0; animation: exShot .62s cubic-bezier(.4, 0, 1, 1) var(--d) 3; }
+  @keyframes exShot { 12%, 88% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+  .ddos .load { fill-opacity: .3; transform-box: fill-box; transform-origin: bottom; transform: scaleY(0); animation: exGrow 1.2s ease-in .3s forwards; }
+  @keyframes exGrow { to { transform: scaleY(1); } }
+  .ddos .srv { animation: exShake .5s linear 1.4s 2; }
+  @keyframes exShake { 20% { transform: translate(-3px, 1px); } 40% { transform: translate(3px, -1px); } 60% { transform: translate(-3px, 0); } 80% { transform: translate(3px, 1px); } }
+  .ddos .led { animation: exBlink .25s steps(2) 1.2s 6; }
+  @keyframes exBlink { 50% { opacity: .1; } }
+  .ddos .user { fill: var(--text); stroke: none; animation: exVisit 1.3s var(--ease-out) .9s both; }
+  @keyframes exVisit { 70% { transform: translateX(176px); } 80% { transform: translateX(166px); } 90% { transform: translateX(174px); } 100% { transform: translateX(170px); } }
+  .ddos .nope { stroke-width: 3; opacity: 0; animation: exPop .3s var(--ease-out) 2.1s forwards; }
+
+  .phishing .mail { animation: exIn .5s var(--ease-out) both; }
+  .phishing .tap { opacity: 0; animation: exRing .55s ease-out .75s; }
+  @keyframes exRing { from { opacity: .9; transform: scale(.3); } to { opacity: 0; transform: scale(1.8); } }
+  .phishing .form { animation: exPop .4s var(--ease-out) 1s both; }
+  .phishing .pw { opacity: 0; animation: exPop .18s ease-out var(--d) forwards; }
+  .phishing .key { opacity: 0; animation: exFly .8s var(--ease-out) 1.95s forwards; }
+  @keyframes exFly { 0% { opacity: 0; transform: translate(188px, 119px); } 15% { opacity: 1; } 55% { transform: translate(262px, 52px); } 100% { opacity: 1; transform: translate(311px, 93px); } }
+  .phishing .catch { animation: exReel .45s ease-in 2.8s forwards; }
+  @keyframes exReel { to { transform: translateY(-120px); } }
+
+  .ransomware .pg { fill: currentColor; fill-opacity: 0; animation: exLocked .3s ease-out var(--d) forwards; }
+  @keyframes exLocked { to { fill-opacity: .22; } }
+  .ransomware .lock { opacity: 0; animation: exPop .25s var(--ease-out) var(--d) forwards; }
+  .ransomware .docs { animation: exDim .3s ease-out 1.45s forwards; }
+  @keyframes exDim { to { opacity: .3; } }
+  .ransomware .note { opacity: 0; animation: exPop .35s var(--ease-out) 1.45s forwards; }
+  .ransomware .timer { transform-box: fill-box; transform-origin: left; animation: exCount 1.2s linear 1.7s forwards; }
+  @keyframes exCount { to { transform: scaleX(0); } }
+
+  footer { display: flex; align-items: center; gap: 16px; height: 38px; padding: 0 24px;
+           border-top: 1px solid var(--border); font-size: 13px; color: var(--muted); }
+  footer a { color: var(--muted); text-decoration-color: var(--border); text-underline-offset: 3px; }
+  footer a:hover { color: var(--text); text-decoration-color: currentColor; }
+
   .scrim { position: fixed; inset: 0; z-index: 40; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity var(--dur-2) var(--ease-out); }
   .scrim.open { opacity: 1; pointer-events: auto; }
   .panel {
     --c: var(--primary);
     position: fixed; z-index: 50; top: 12px; right: 12px; bottom: 12px; width: min(480px, calc(100% - 24px));
     display: flex; flex-direction: column;
-    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-panel); box-shadow: var(--shadow-2);
+    background: var(--surface-solid); border: 1px solid var(--border); border-radius: var(--r-panel); box-shadow: var(--shadow-2);
     overflow: hidden;
     transform: translateX(calc(100% + 24px)); visibility: hidden;
     transition: transform var(--dur-2) var(--ease-out), visibility 0s var(--dur-2);
@@ -143,11 +232,24 @@
   .panel-body { flex: 1; overflow-y: auto; padding: 4px 20px 20px; }
   .panel-body > p { margin: 0 0 16px; }
   .panel-body .note { padding: 12px 14px; border-radius: 10px; background: color-mix(in srgb, var(--c) 9%, transparent); font-size: 15px; }
+  .facts { margin: 0 0 16px; padding: 0; list-style: none; }
+  .facts li { padding: 12px 0; border-top: 1px solid var(--border); font-size: 15px; color: var(--muted); }
+  .facts li:last-child { border-bottom: 1px solid var(--border); }
+  .facts b { display: block; font-size: 26px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em;
+             font-variant-numeric: tabular-nums; color: var(--text); margin-bottom: 2px; }
   .panel-body dl { margin: 0; }
   .panel-body dt { font-weight: 600; margin-top: 16px; padding-left: 14px; position: relative; }
   .panel-body dt::before { content: ""; position: absolute; left: 0; top: .55em; width: 6px; height: 6px; border-radius: 2px; background: var(--c); }
   .panel-body dt:first-child { margin-top: 0; }
   .panel-body dd { margin: 2px 0 0 14px; color: var(--muted); }
+  .panel-body > *, .panel-body dt, .panel-body dd { animation: rise 420ms var(--ease-out) both; }
+  .panel-body dt:nth-of-type(2), .panel-body dd:nth-of-type(2) { animation-delay: 45ms; }
+  .panel-body dt:nth-of-type(3), .panel-body dd:nth-of-type(3) { animation-delay: 90ms; }
+  .panel-body dt:nth-of-type(4), .panel-body dd:nth-of-type(4) { animation-delay: 135ms; }
+  .panel-body dt:nth-of-type(5), .panel-body dd:nth-of-type(5) { animation-delay: 180ms; }
+  .panel-body dt:nth-of-type(6), .panel-body dd:nth-of-type(6) { animation-delay: 225ms; }
+  .panel-body dt:nth-of-type(n+7), .panel-body dd:nth-of-type(n+7) { animation-delay: 270ms; }
+  @keyframes rise { from { opacity: 0; translate: 0 10px; } }
   .links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
   .links .btn { display: inline-flex; align-items: center; gap: 8px; }
   .links .btn svg { width: 18px; height: 18px; color: color-mix(in srgb, var(--lc) 78%, var(--text)); }
@@ -155,11 +257,21 @@
   .panel-foot .btn[hidden] { display: block; visibility: hidden; }
 
   @media (max-width: 759px) {
-    header { padding: 0 16px; }
-    header .hint { display: none; }
+    header { padding: 0 16px; gap: 10px; }
+    header .hint, header .divider, header h1 small { display: none; }
+    header h1 { font-size: 15px; }
     header .btn { margin-left: auto; }
+    .brand .plate { padding: 6px 8px; }
+    .brand .plate span { width: 64px; height: 32px; }
+    .brand .plate img { width: 88px; }
+    footer { flex-wrap: wrap; gap: 4px 14px; height: auto; padding: 10px 16px; }
+    #explain { padding: 16px; }
     .panel { top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: 85dvh; border-radius: var(--r-panel) var(--r-panel) 0 0; transform: translateY(100%); }
     .panel-foot { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+  }
+  @media (pointer: coarse), (max-width: 759px) {
+    .btn { min-height: 44px; }
+    footer a { display: inline-block; padding: 12px 6px; margin: -12px -6px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -168,8 +280,24 @@
 </head>
 <body>
 
+<section id="splash" aria-label="Cyber-Angriffe in Zahlen"></section>
+
+<div id="explain" hidden>
+  <div class="stage" aria-live="polite">
+    <div id="exArt"></div>
+    <h2 id="exTitle"></h2>
+    <p id="exText"></p>
+  </div>
+</div>
+
 <header>
-  <h1>BBS II Wolfsburg<small>Tag der offenen Tür</small></h1>
+  <span class="brand" id="brand">
+    <span class="plate"><span><img src="https://bbs2-wolfsburg.de/iserv/logo/logo.77336581.jpg"
+         alt="BBS II Wolfsburg, Berufsbildende Schulen" width="2059" height="961"></span></span>
+    <b>BBS II Wolfsburg</b>
+  </span>
+  <span class="divider" aria-hidden="true"></span>
+  <h1>Tag der offenen Tür<small>Cyber-Angriffe verstehen</small></h1>
   <span class="hint" id="hint">Klicke auf einen Zweig, um ihn zu öffnen.</span>
   <button class="btn" id="backBtn" hidden>Zur Übersicht</button>
   <button class="btn" id="fsBtn">Vollbild</button>
@@ -178,6 +306,12 @@
 <main id="map" aria-label="Mindmap Cyber-Angriffe">
   <svg id="edges" aria-hidden="true"><defs id="defs"></defs></svg>
 </main>
+
+<footer>
+  <span>© 2027 Danny, Luca und Finn</span>
+  <a href="https://github.com/devdanny21/Tag_offener_Tuer" target="_blank" rel="noopener">Quellcode auf GitHub</a>
+  <span>Apache-Lizenz 2.0</span>
+</footer>
 
 <div class="scrim" id="scrim"></div>
 <aside class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="pTitle">
@@ -197,7 +331,6 @@
 </aside>
 
 <script>
-/* ===== Symbole (Inline-SVG, siehe DESIGN.md) ===== */
 const ICONS = {
   network: '<circle cx="12" cy="12" r="2.5"/><circle cx="5" cy="5" r="1.8"/><circle cx="19" cy="5" r="1.8"/><circle cx="12" cy="20" r="1.8"/><path d="M10.2 10.2 6.3 6.3M13.8 10.2l3.9-3.9M12 14.5v3.7"/>',
   hook: '<path d="M15 3v11a5 5 0 0 1-10 0v-2.5l3 3"/><circle cx="15" cy="3" r=".5"/>',
@@ -212,14 +345,18 @@ const ICONS = {
 const icon = name => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 const badge = name => `<span class="badge">${icon(name)}</span>`;
 
-/* ===== Inhalte – Texte hier ändern oder ergänzen ===== */
 const SUB_LABELS = ["Arten von Angriffen", "Ursachen", "Folgen", "Schutzmaßnahmen", "Bekannte Beispiele"];
 const SUB_ICONS = ["target", "search", "alert", "shield", "news"];
 
 const CENTER = {
   title: "Cyber-Angriffe",
   lead: "Ein Cyber-Angriff ist ein gezielter Angriff auf Computer, Netzwerke, Server oder Daten. Meist wollen die Täter Geld erpressen, Daten stehlen oder Dienste lahmlegen. Betroffen sind Privatleute genauso wie Schulen, Krankenhäuser, Firmen und Behörden.",
-  note: "<b>Drei Regeln, die viel bringen:</b> Updates sofort installieren, überall die Zwei-Faktor-Anmeldung einschalten und regelmäßig Backups machen."
+  note: "<b>Drei Regeln, die viel bringen:</b> Updates sofort installieren, überall die Zwei-Faktor-Anmeldung einschalten und regelmäßig Backups machen.",
+  facts: [
+    ["1.041", "angezeigte Fälle von Ransomware und Erpressung mit gestohlenen Daten zählte das BKA für 2025 in Deutschland. Die Dunkelziffer liegt deutlich höher."],
+    ["4,25 Mio. €", "kostet ein Datenleck ein deutsches Unternehmen im Schnitt (IBM, 2026)."],
+    ["Top 3", "weltweit: Deutschland gehört laut BKA regelmäßig zu den am häufigsten angegriffenen Ländern."]
+  ]
 };
 
 const TOPICS = [
@@ -314,7 +451,10 @@ const TOPICS = [
         ["Uniklinik Düsseldorf (2020)", "Die Klinik meldete sich von der Notfallversorgung ab, Rettungswagen wurden umgeleitet."],
         ["Colonial Pipeline (2021)", "Die größte Treibstoff-Pipeline der USA stand still. Gezahlt wurden 4,4 Mio. US-Dollar Lösegeld."],
         ["Anhalt-Bitterfeld (2021)", "Erster Cyber-Katastrophenfall in Deutschland. Die Kreisverwaltung war monatelang eingeschränkt."],
-        ["Südwestfalen-IT (2023)", "Der Angriff auf einen kommunalen IT-Dienstleister legte Verwaltungen von über 70 Kommunen in NRW lahm."]
+        ["Südwestfalen-IT (2023)", "Der Angriff auf einen kommunalen IT-Dienstleister legte Verwaltungen von über 70 Kommunen in NRW lahm."],
+        ["Jaguar Land Rover (2025)", "Der Autobauer stoppte die Produktion wochenlang. Auch Zulieferer standen still."],
+        ["Flughäfen in Europa (2025)", "Ein Angriff auf den Dienstleister Collins Aerospace legte das Check-in in Berlin, Brüssel, Dublin und London-Heathrow lahm. Abgefertigt wurde wieder mit Zettel und Stift."],
+        ["Schlag gegen „Akira“ (2026)", "Ermittler, auch aus Baden-Württemberg, ließen rund 900 Server der Erpressergruppe abschalten. Auch die Täter sind angreifbar."]
       ]
     ]
   },
@@ -366,18 +506,16 @@ const TOPICS = [
   }
 ];
 
-// Selbstprüfung der Inhalte: jeder Zweig braucht alle 5 Unterpunkte mit Text
 TOPICS.forEach(t => console.assert(t.subs.length === SUB_LABELS.length && t.subs.every(s => s.length > 0), "Inhalt unvollständig:", t.id));
 
-/* ===== Mindmap ===== */
 const map = document.getElementById("map"), svg = document.getElementById("edges"), defs = document.getElementById("defs");
-const header = document.querySelector("header"), backBtn = document.getElementById("backBtn");
+const header = document.querySelector("header"), foot = document.querySelector("footer"), backBtn = document.getElementById("backBtn");
 const NS = "http://www.w3.org/2000/svg";
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const colorVar = id => `var(--${id})`;
 const rad = a => a * Math.PI / 180;
 const nodes = [], edges = [];
-let focus = null;   // Index des geöffneten Zweigs (Desktop: Fokus-Ansicht, Handy: aufgeklapptes Akkordeon)
+let focus = null;
 let mobile = false;
 
 function makeNode(cls, html, color, onClick) {
@@ -401,7 +539,12 @@ function makeEdge(a, b, ti, fromColor) {
   p.setAttribute("stroke", `url(#${id})`);
   p.style.setProperty("--glow", to);
   svg.appendChild(p);
-  const e = { a, b, ti, sub: !fromColor, p, g: defs.lastElementChild };
+  const q = document.createElementNS(NS, "path");
+  q.setAttribute("pathLength", "1");
+  q.setAttribute("class", "pulse");
+  q.style.setProperty("--glow", to);
+  svg.appendChild(q);
+  const e = { a, b, ti, sub: !fromColor, p, q, g: defs.lastElementChild };
   b.inEdge = e;
   edges.push(e);
 }
@@ -418,22 +561,126 @@ TOPICS.forEach((t, ti) => {
   });
 });
 
-// Hover/Fokus: angeschlossene Linien leuchten auf
 nodes.forEach(n => {
-  const glow = on => edges.forEach(e => (e.a === n || e.b === n) && e.p.classList.toggle("glow", on));
+  const glow = on => edges.forEach(e => {
+    if (e.a !== n && e.b !== n) return;
+    e.p.classList.toggle("glow", on);
+    e.q.classList.toggle("run", on);
+  });
   n.el.addEventListener("pointerenter", () => glow(true));
   n.el.addEventListener("pointerleave", () => glow(false));
   n.el.addEventListener("focus", () => glow(true));
   n.el.addEventListener("blur", () => glow(false));
 });
 
+const bots = Array.from({ length: 18 }, (_, i) => {
+  const a = i * 2.39996, r = 22 + (i * 47) % 78;
+  const x = Math.round(Math.min(178, Math.max(14, 96 + Math.cos(a) * r * 1.15)));
+  const y = Math.round(Math.min(186, Math.max(14, 100 + Math.sin(a) * r)));
+  const ty = 70 + (i * 17) % 61;
+  return `<circle class="bot fill" cx="${x}" cy="${y}" r="3.2" style="--x:${252 - x}px;--y:${ty - y}px;--d:${(i % 6) * .09}s"/>`;
+}).join("");
+
+const docs = [[92, 26], [160, 26], [228, 26], [92, 112], [160, 112], [228, 112]].map(([x, y], i) =>
+  `<g transform="translate(${x} ${y})" style="--d:${.35 + i * .15}s">
+     <path class="pg" d="M0 0h28l12 12v46H0z"/>
+     <path d="M28 0v12h12M8 26h24M8 34h24M8 42h14"/>
+     <g transform="translate(20 36)"><g class="lock box">
+       <rect class="fill" x="-8" y="-3" width="16" height="12" rx="2.5"/><path d="M-5 -3v-3a5 5 0 0 1 10 0v3"/>
+     </g></g>
+   </g>`).join("");
+
+const SCENES = {
+  ddos: {
+    ms: 2500,
+    text: "Tausende gekaperte Geräte schicken gleichzeitig Anfragen an einen Server. Er bricht unter der Last zusammen – und echte Besucher wie der weiße Punkt kommen nicht mehr durch.",
+    svg: `<svg class="scene ddos" viewBox="0 0 360 200" aria-hidden="true">
+      <g class="srv">
+        <rect x="252" y="48" width="64" height="104" rx="7"/>
+        <rect class="load fill" x="252" y="48" width="64" height="104" rx="7"/>
+        <path d="M264 80h40M264 102h40M264 124h40"/>
+        <circle class="led fill" cx="303" cy="62" r="3.5"/>
+      </g>
+      ${bots}
+      <circle class="user" cx="24" cy="100" r="6.5"/>
+      <path class="nope ink box" d="M206 92l14 14m0-14-14 14"/>
+    </svg>`
+  },
+  phishing: {
+    ms: 3250,
+    text: "Eine gefälschte Nachricht führt auf eine echt aussehende Seite. Wer dort sein Passwort eintippt, schickt es direkt an den Angreifer.",
+    svg: `<svg class="scene phishing" viewBox="0 0 360 200" aria-hidden="true">
+      <g class="mail">
+        <rect x="22" y="70" width="88" height="60" rx="5"/>
+        <path d="M22 76l44 30 44-30"/>
+      </g>
+      <circle class="tap ink box" cx="66" cy="112" r="11"/>
+      <g class="form box">
+        <rect x="140" y="46" width="96" height="108" rx="8"/>
+        <path d="M152 66h40"/>
+        <rect x="152" y="82" width="72" height="18" rx="4"/>
+        <rect x="152" y="110" width="72" height="18" rx="4"/>
+        ${[0, 1, 2, 3, 4].map(i => `<circle class="pw fill box" cx="${163 + i * 11}" cy="119" r="2.8" style="--d:${1.35 + i * .1}s"/>`).join("")}
+      </g>
+      <g class="catch">
+        <path d="M318 -130V64v14a7 7 0 0 1-14 0v-3l4 4"/>
+        <g class="key"><circle r="6"/><path d="M6 0h14m-4 0v6m-5-6v4"/></g>
+      </g>
+    </svg>`
+  },
+  ransomware: {
+    ms: 2900,
+    text: "Die Schadsoftware sperrt eine Datei nach der anderen. Zurück gibt es sie angeblich nur gegen Lösegeld – und die Frist läuft.",
+    svg: `<svg class="scene ransomware" viewBox="0 0 360 200" aria-hidden="true">
+      <g class="docs">${docs}</g>
+      <g class="note box">
+        <rect x="96" y="58" width="168" height="84" rx="10" fill="#000"/>
+        <circle cx="134" cy="100" r="18"/>
+        <text class="fill" x="134" y="107" text-anchor="middle" font-size="20" font-weight="700">€</text>
+        <path d="M166 86h70M166 98h50"/>
+        <rect x="166" y="114" width="72" height="7" rx="3.5"/>
+        <rect class="timer fill" x="166" y="114" width="72" height="7" rx="3.5"/>
+      </g>
+    </svg>`
+  }
+};
+console.assert(TOPICS.every(t => SCENES[t.id]?.svg && SCENES[t.id].ms > 0), "Szene fehlt");
+
+const explain = document.getElementById("explain"), exArt = document.getElementById("exArt");
+let exClose = null;
+function playScene(ti, then) {
+  const t = TOPICS[ti], sc = SCENES[t.id];
+  if (!sc || reduced.matches) return then();
+  explain.style.setProperty("--c", colorVar(t.id));
+  exArt.innerHTML = sc.svg;
+  document.getElementById("exTitle").textContent = t.title;
+  document.getElementById("exText").textContent = sc.text;
+  explain.hidden = false;
+  void explain.offsetWidth;
+  explain.classList.add("show");
+  const timer = setTimeout(() => exClose?.(true), sc.ms + 600);
+  exClose = go => {
+    clearTimeout(timer);
+    exClose = null;
+    explain.classList.remove("show");
+    setTimeout(() => { if (!exClose) { explain.hidden = true; exArt.innerHTML = ""; } }, 300);
+    if (go) then();
+  };
+}
+explain.addEventListener("click", () => exClose?.(true));
+document.addEventListener("keydown", e => {
+  if (!exClose) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  exClose(e.key !== "Escape");
+}, true);
+
 function onTopic(ti) {
-  if (mobile) return setFocus(focus === ti ? null : ti);
-  focus === ti ? openTopic(ti) : setFocus(ti);
+  if (focus === ti) return mobile ? setFocus(null) : openTopic(ti);
+  playScene(ti, () => setFocus(ti));
 }
 function setFocus(ti) { focus = ti; layout(); }
 
-/* ---------- Ziel-Positionen ---------- */
 function measure() { nodes.forEach(n => { n.w = n.el.offsetWidth; n.h = n.el.offsetHeight; }); }
 
 function planDesktop(W, H, f) {
@@ -452,7 +699,6 @@ function planDesktop(W, H, f) {
       });
     });
   } else {
-    // Fokus: Zentrum nach links, gewählter Zweig in die Mitte, Unterpunkte im Bogen rechts
     const lx = Math.max(110, W * .13);
     set(center, lx, cy, .8);
     let k = 0;
@@ -474,7 +720,6 @@ function planDesktop(W, H, f) {
   return { T, fits: relax(T, W, H, pad) };
 }
 
-// Überlappende Karten auseinanderschieben und im Rand halten; false = passt nicht
 function relax(T, W, H, pad) {
   const items = [...T].filter(([, t]) => t.o > 0).map(([n, t]) => ({ n, t }));
   const gap = 12;
@@ -519,8 +764,6 @@ function planMobile(W) {
   return { T, height: y + 16 };
 }
 
-/* ---------- Linien ---------- */
-// Randpunkt einer Karte: seitlich (horizontal) oder oben/unten (vertikal)
 const side = (n, horiz, dir) => horiz ? [n.x + dir * n.w * n.s / 2, n.y] : [n.x, n.y + dir * n.h * n.s / 2];
 
 function edgePath(e) {
@@ -552,27 +795,39 @@ function render() {
   edges.forEach(e => {
     const [d, x1, y1, x2, y2] = edgePath(e);
     e.p.setAttribute("d", d);
+    e.q.setAttribute("d", d);
     e.p.style.opacity = Math.min(e.a.o, e.b.o);
+    e.q.style.opacity = Math.min(e.a.o, e.b.o) < .95 ? 0 : "";
     Object.entries({ x1, y1, x2, y2 }).forEach(([k, v]) => e.g.setAttribute(k, v));
   });
 }
 
-let raf;
+let raf, tmo;
 function animateTo(T, instant) {
   cancelAnimationFrame(raf);
+  clearTimeout(tmo);
   const from = new Map(nodes.map(n => [n, { x: n.x, y: n.y, s: n.s, o: n.o }]));
   const dur = instant || reduced.matches ? 0 : 380, t0 = performance.now();
+  const last = dur && dur + Math.max(0, ...nodes.map(n => n.delay || 0));
+  const finish = () => {
+    clearTimeout(tmo);
+    nodes.forEach(n => Object.assign(n, T.get(n)));
+    render();
+    nodes.forEach(n => n.el.inert = n.o < .05);
+  };
   const step = now => {
-    const p = dur ? Math.min(1, (now - t0) / dur) : 1, k = 1 - Math.pow(1 - p, 4);
+    const t = now - t0;
     nodes.forEach(n => {
+      const p = dur ? Math.min(1, Math.max(0, (t - (n.delay || 0)) / dur)) : 1, k = 1 - Math.pow(1 - p, 4);
       const a = from.get(n), b = T.get(n);
       for (const key of ["x", "y", "s", "o"]) n[key] = a[key] + (b[key] - a[key]) * k;
     });
     render();
-    if (p < 1) raf = requestAnimationFrame(step);
-    else nodes.forEach(n => n.el.inert = n.o < .05); // versteckte Karten nicht per Tab erreichbar
+    if (t < last) raf = requestAnimationFrame(step);
+    else finish();
   };
   step(t0);
+  if (last) tmo = setTimeout(finish, last + 400);
 }
 
 function layout(instant) {
@@ -583,7 +838,10 @@ function layout(instant) {
     measure();
     const W = map.clientWidth, H = map.clientHeight;
     const overview = planDesktop(W, H, null);
-    if (overview.fits) plan = focus === null ? overview : planDesktop(W, H, focus);
+    if (overview.fits) {
+      const p = focus === null ? overview : planDesktop(W, H, focus);
+      if (p.fits) plan = p;
+    }
   }
   mobile = !plan;
   if (mobile) {
@@ -593,12 +851,13 @@ function layout(instant) {
     map.style.height = plan.height + "px";
   }
   TOPICS.forEach((t, ti) => t.node.el.setAttribute("aria-expanded", focus === null && !mobile ? true : focus === ti));
+  nodes.forEach(n => n.delay = 0);
+  if (focus !== null) TOPICS[focus].subNodes.forEach((n, i) => n.delay = 40 + i * 55);
   backBtn.hidden = mobile || focus === null;
   document.getElementById("hint").textContent = focus === null ? "Klicke auf einen Zweig, um ihn zu öffnen." : "Klicke auf einen Unterpunkt für die Details.";
   animateTo(plan.T, instant);
 }
 
-// Erst das Zentrum, dann wächst ein Zweig nach dem anderen
 function intro() {
   if (reduced.matches) return;
   map.classList.add("intro");
@@ -616,7 +875,6 @@ function intro() {
   setTimeout(() => map.classList.remove("intro"), (t + 1.2) * 1000);
 }
 
-/* ===== Detail-Panel ===== */
 const panel = document.getElementById("panel"), scrim = document.getElementById("scrim");
 const pIcon = document.getElementById("pIcon"), pBranch = document.getElementById("pBranch");
 const pTitle = document.getElementById("pTitle"), pBody = document.getElementById("pBody");
@@ -642,23 +900,24 @@ function show({ color, ic, branch, title, body, links = [], prev, next, active }
   if (!panel.classList.contains("open")) {
     lastFocus = document.activeElement;
     panel.classList.add("open"); scrim.classList.add("open");
-    map.inert = header.inert = true; // Tab bleibt im Panel
+    map.inert = header.inert = foot.inert = true;
     document.getElementById("pClose").focus();
   }
 }
 function closePanel() {
   panel.classList.remove("open"); scrim.classList.remove("open");
-  map.inert = header.inert = false;
+  map.inert = header.inert = foot.inert = false;
   map.querySelectorAll(".node.active").forEach(n => n.classList.remove("active"));
   lastFocus?.focus();
 }
-// Panel und Mindmap bleiben synchron: der passende Zweig ist offen
 const ensureFocus = ti => { if (focus !== ti) setFocus(ti); };
 
 function openCenter() {
   show({
     color: "var(--primary)", ic: "network", branch: "Übersicht", title: CENTER.title, active: center.el,
-    body: `<p>${CENTER.lead}</p><p class="note">${CENTER.note}</p>`,
+    body: `<p>${CENTER.lead}</p>
+      <ul class="facts">${CENTER.facts.map(([n, t]) => `<li><b>${n}</b>${t}</li>`).join("")}</ul>
+      <p class="note">${CENTER.note}</p>`,
     links: TOPICS.map((t, i) => [t.title, t.icon, colorVar(t.id), () => openTopic(i)]),
     next: [TOPICS[0].title, () => openTopic(0)]
   });
@@ -703,14 +962,86 @@ document.addEventListener("keydown", e => {
   } else if (e.key === "Escape" && focus !== null) setFocus(null);
 });
 
-// Vollbild für den Infostand-Bildschirm (iPhone kann das nicht)
+const brand = document.getElementById("brand");
+const logoImg = brand.querySelector("img"), logoFailed = () => brand.classList.add("failed");
+logoImg.addEventListener("error", logoFailed);
+if (logoImg.complete && !logoImg.naturalWidth) logoFailed();
+
 const fsBtn = document.getElementById("fsBtn");
 if (!document.fullscreenEnabled) fsBtn.hidden = true;
 fsBtn.onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
 
 addEventListener("resize", () => { cancelAnimationFrame(raf); requestAnimationFrame(() => layout(true)); });
+addEventListener("visibilitychange", () => { if (!document.hidden) layout(true); });
+const STATS = [
+  { id: "ddos", n: 47100000,
+    lead: "DDoS-Angriffe wehrte allein der Anbieter Cloudflare 2025 ab.",
+    beat: "Das ist etwa alle 0,7 Sekunden einer." },
+  { id: "phishing", n: 3800000,
+    lead: "Phishing-Angriffe zählte die Meldestelle APWG im selben Jahr.",
+    beat: "Etwa alle 8 Sekunden einer." },
+  { id: "ransomware", n: 8146,
+    lead: "Opfer stellten Erpresser 2025 auf ihre Leak-Seiten im Darknet.",
+    beat: "Nur etwa alle 65 Minuten eines. Jedes davon kann eine Klinik, eine Schule oder eine Stadtverwaltung sein." }
+];
+const YEAR_MS = 365 * 24 * 3600 * 1000;
+const FLY = 380, COUNT = 1700, GAP = 150;
+const splash = document.getElementById("splash");
+const fmt = n => Math.floor(n).toLocaleString("de-DE");
+
+STATS.forEach(s => {
+  s.el = document.createElement("div");
+  s.el.className = "stat";
+  s.el.style.setProperty("--c", colorVar(s.id));
+  s.el.innerHTML = `<b>0</b><span>${s.lead}</span><small>${s.beat}</small>`;
+  splash.appendChild(s.el);
+  s.val = s.el.querySelector("b");
+});
+console.assert(STATS.every(s => s.n > 0 && s.lead && s.beat), "Zahl oder Text fehlt");
+
+let splashRaf;
+function splashFrame(now) {
+  STATS.forEach(s => {
+    if (!s.t0) return;
+    const t = Math.max(0, now - s.t0);
+    s.val.textContent = fmt(t < COUNT ? s.n * (1 - Math.pow(1 - t / COUNT, 2.4)) : s.n + (t - COUNT) * s.n / YEAR_MS);
+  });
+  splashRaf = requestAnimationFrame(splashFrame);
+}
+
+const splashOpen = performance.now();
+function endSplash(e) {
+  if (!splash.isConnected || splash.classList.contains("done")) return;
+  if (e && performance.now() - splashOpen < 800) return;
+  cancelAnimationFrame(splashRaf);
+  splash.classList.add("done");
+  document.body.classList.remove("splashing");
+  map.inert = header.inert = foot.inert = false;
+  setTimeout(() => splash.remove(), 600);
+  intro();
+}
+
+document.body.classList.add("splashing");
+map.inert = header.inert = foot.inert = true;
 layout(true);
-intro();
+splash.addEventListener("click", endSplash);
+addEventListener("keydown", endSplash);
+
+if (reduced.matches) {
+  STATS.forEach(s => { s.el.style.opacity = 1; s.val.textContent = fmt(s.n); });
+  setTimeout(endSplash, 2500);
+} else {
+  let at = 250;
+  STATS.forEach(s => {
+    const start = at;
+    setTimeout(() => { s.el.classList.add("in"); s.t0 = performance.now() + FLY; }, start);
+    setTimeout(() => { if (s.val.textContent === "0" || parseFloat(s.val.textContent.replace(/\./g, "")) < s.n)
+                         s.val.textContent = fmt(s.n); }, start + FLY + COUNT);
+    at += FLY + COUNT + GAP;
+  });
+  splashRaf = requestAnimationFrame(splashFrame);
+  setTimeout(endSplash, at - GAP + 1600);
+}
 </script>
 </body>
 </html>
